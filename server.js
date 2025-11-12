@@ -1,5 +1,5 @@
 const express = require('express');
-const exphbs = require('express-handlebars'); 
+const exphbs = require('express-handlebars');
 const app = express();
 const port = 3000;
 
@@ -17,7 +17,7 @@ let pessoas = [
 ];
 
 app.get('/', (req, res) => {
-    res.render('home', { pessoas }); 
+    res.render('home', { pessoas });
 });
 
 
@@ -36,11 +36,11 @@ app.post('/pessoas/', (req, res) => {
     }
 
     pessoas.push(novaPessoa);
-    res.render('listarPessoas', { pessoas})
+    res.render('listarPessoas', { pessoas })
 });
 
-app.get('/pessoas/:id', (req, res) => {
-    const id = parseInt (req.params.id);
+app.get('/pessoas/ver/:id', (req, res) => {
+    const id = parseInt(req.params.id);
     const pessoa = pessoas.find(p => p.id === id);
 
     if (pessoas) {
@@ -49,6 +49,33 @@ app.get('/pessoas/:id', (req, res) => {
         res.status(404).send('Pesssoa não encontrada');
     }
 })
+
+app.get('/pessoas/:id/editar', (req, res) => {
+    const id = parseInt(req.params.id);
+    const pessoa = pessoas.find(p => p.id === id);
+    if (!pessoa) return res.status(404).send('Pessoa não encontrada')
+
+    res.render('editarPessoa', { pessoa });
+});
+
+app.post('/pessoas/:id/editar/', (req, res) => {
+    const id = parseInt(req.params.id);
+    const pessoa = pessoas.find(p => p.id === id);
+
+    if (!pessoa) return res.status(404).send('Pessoa não encontrada')
+
+    pessoa.nome = req.body.nome;
+    res.render('listarPessoas', { pessoas })
+});
+
+app.post('/pessoas/excluir/:id/', (req, res) => {
+    const id = parseInt(req.params.id);
+    const index = pessoas.findIndex(p => p.id === id);
+    if (index === -1) return res.status(404).send('Pessoa não encontrada')
+
+    pessoas.splice(index, 1);
+    res.redirect('/pessoas');
+});
 
 app.listen(port, () => {
     console.log(`Servidor rodando em http://localhost:${port}`);
