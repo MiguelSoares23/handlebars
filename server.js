@@ -1,5 +1,9 @@
 const express = require('express');
 const exphbs = require('express-handlebars');
+
+const db = require('./config/database');
+const Pessoa = require('./models/pessoa.model');
+
 const app = express();
 const port = 3000;
 
@@ -21,14 +25,35 @@ app.get('/', (req, res) => {
 });
 
 
-app.get('/pessoas', (req, res) => {
+app.get('/pessoas', async(req, res) => {
+try{
+    let pessoas = await Pessoa.findAll({raw: true});
+
     res.render('listarPessoas', { pessoas })
+} catch(e){
+    console.log(e.mensage);
+    res.status(500).send('Erro ao buscar pessoas');
+} 
+
+    
 });
 
 app.get('/pessoas/nova', (req, res) => res.render('cadastrarPessoas'));
 
-app.post('/pessoas/', (req, res) => {
-    const nome = req.body.nome;
+app.post('/pessoas/', async(req, res) => {
+    
+    try {
+        await Pessoa.create({ nome: req.body.nome });
+
+        res.redirect('/pessoas');
+    } catch(e){
+        console.log(e.mensage);
+        res.status(500).send('Erro ao buscar pessoas');
+    }
+    
+    
+    
+    /*const nome = req.body.nome;
 
     const novaPessoa = {
         id: pessoas.length + 1,
@@ -36,45 +61,100 @@ app.post('/pessoas/', (req, res) => {
     }
 
     pessoas.push(novaPessoa);
-    res.render('listarPessoas', { pessoas })
+    res.render('listarPessoas', { pessoas })*/
 });
 
-app.get('/pessoas/ver/:id', (req, res) => {
-    const id = parseInt(req.params.id);
+app.get('/pessoas/ver/:id', async(req, res) => {
+    
+    try{
+        let pessoa = await Pessoa.findByPk(req.params.id, {raw: true});
+
+        res.render('detalharPessoa', { pessoa });
+    } catch(e){
+        console.log(e.mensage);
+        res.status(500).send('Erro ao buscar pessoas');
+    }
+    
+    
+    /*const id = parseInt(req.params.id);
     const pessoa = pessoas.find(p => p.id === id);
 
     if (pessoas) {
         res.render('detalharPessoa', { pessoa });
     } else {
         res.status(404).send('Pesssoa não encontrada');
-    }
+    }*/
 })
 
-app.get('/pessoas/:id/editar', (req, res) => {
-    const id = parseInt(req.params.id);
+app.get('/pessoas/:id/editar', async(req, res) => {
+    
+    try{
+        let pessoa = await Pessoa.findByPk(req.params.id, {raw: true});
+
+        res.render('editarPessoa', { pessoa });
+    } catch(e) {
+        console.log(e.mensage);
+        res.status(500).send('Erro ao buscar pessoas');
+    }
+    
+    
+    /*const id = parseInt(req.params.id);
     const pessoa = pessoas.find(p => p.id === id);
     if (!pessoa) return res.status(404).send('Pessoa não encontrada')
 
-    res.render('editarPessoa', { pessoa });
+    res.render('editarPessoa', { pessoa });*/
 });
 
-app.post('/pessoas/:id/editar/', (req, res) => {
-    const id = parseInt(req.params.id);
+app.post('/pessoas/:id/editar/', async(req, res) => {
+    
+    try{
+        let pessoa = await Pessoa.findByPk(req.params.id);
+
+        pessoa.nome = req.body.nome;
+        await pessoa.save();
+
+        res.redirect('/pessoas')
+    } catch(e){
+        console.log(e.mensage);
+        res.status(500).send('Erro ao editar pessoa');
+    }
+
+    
+    /*const id = parseInt(req.params.id);
     const pessoa = pessoas.find(p => p.id === id);
 
     if (!pessoa) return res.status(404).send('Pessoa não encontrada')
 
     pessoa.nome = req.body.nome;
-    res.render('listarPessoas', { pessoas })
+    res.render('listarPessoas', { pessoas })*/
 });
 
-app.post('/pessoas/excluir/:id/', (req, res) => {
-    const id = parseInt(req.params.id);
+app.post('/pessoas/excluir/:id/', async(req, res) => {
+    
+    try{
+        const pessoa = await Pessoa.findByPk(req.params.id);
+
+        await pessoa.destroy();
+
+        res.redirect('/pessoas');
+    } catch(e){
+        console.log(e.mensage);
+        res.status(500).send('Erro ao excluir pessoa');
+    }
+    
+    
+    /*const id = parseInt(req.params.id);
     const index = pessoas.findIndex(p => p.id === id);
     if (index === -1) return res.status(404).send('Pessoa não encontrada')
 
     pessoas.splice(index, 1);
-    res.redirect('/pessoas');
+    res.redirect('/pessoas');*/
+});
+
+db.sync().then( ()=>{
+    console.log('Banco de dados sincronizado');
+}).catch(erro => {
+    console.log('Error ao conectar com o banco de dados');
 });
 
 app.listen(port, () => {
